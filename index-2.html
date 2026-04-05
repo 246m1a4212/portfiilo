@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Academic Portfolio System</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --secondary: #1e293b;
+            --success: #10b981;
+            --bg: #f8fafc;
+            --white: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background: var(--bg); color: var(--secondary); }
+        .hidden { display: none !important; }
+        
+        /* Navigation */
+        nav { background: var(--secondary); color: white; padding: 1rem 5%; display: flex; justify-content: space-between; align-items: center; }
+        .nav-brand { font-size: 1.5rem; font-weight: bold; }
+        .logout-btn { background: #ef4444; color: white; border: none; padding: 0.5rem 1rem; border-radius: 4px; cursor: pointer; }
+
+        /* Auth Container */
+        .auth-container { max-width: 400px; margin: 100px auto; background: var(--white); padding: 2rem; border-radius: 8px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        h2 { text-align: center; margin-top: 0; }
+        input, textarea { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .btn-block { width: 100%; background: var(--primary); color: white; border: none; padding: 12px; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+
+        /* Student Dashboard */
+        .dashboard { max-width: 800px; margin: 2rem auto; padding: 0 20px; }
+        .profile-card { background: var(--white); padding: 2rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
+        .profile-header { display: flex; align-items: center; gap: 20px; }
+        #displayPic { width: 100px; height: 100px; border-radius: 50%; object-fit: cover; background: #eee; }
+
+        /* Admin View */
+        .admin-view { max-width: 1000px; margin: 2rem auto; padding: 0 20px; }
+        table { width: 100%; border-collapse: collapse; background: white; margin-top: 1rem; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background: var(--primary); color: white; }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            .profile-header { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav id="navbar" class="hidden">
+        <div class="nav-brand">Academic Portal</div>
+        <div id="userInfo"></div>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </nav>
+
+    <div id="loginSection" class="auth-container">
+        <h2>Login</h2>
+        <input type="text" id="username" placeholder="Roll Number or Admin">
+        <input type="password" id="password" placeholder="Password">
+        <button class="btn-block" onclick="login()">Sign In</button>
+        <p id="loginError" style="color: red; font-size: 0.8rem; display: none;">Invalid credentials</p>
+    </div>
+
+    <div id="studentSection" class="dashboard hidden">
+        <div class="profile-card">
+            <h2>Your Portfolio</h2>
+            <div class="profile-header">
+                <img id="displayPic" src="" alt="Profile">
+                <div>
+                    <h3 id="profileName">Roll Number: </h3>
+                    <input type="file" id="imgInput" accept="image/*" onchange="previewImage(this)">
+                </div>
+            </div>
+            
+            <h4>Skills</h4>
+            <textarea id="skillsInput" placeholder="Enter skills (e.g. Python, Java, Web Dev)"></textarea>
+            
+            <h4>Certificates</h4>
+            <textarea id="certsInput" placeholder="Enter certificate links or titles"></textarea>
+            
+            <button class="btn-block" onclick="saveProfile()">Save Portfolio</button>
+        </div>
+    </div>
+
+    <div id="adminSection" class="admin-view hidden">
+        <h2>Admin Dashboard - All Student Details</h2>
+        <div style="overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Skills</th>
+                        <th>Certificates</th>
+                        <th>Photo</th>
+                    </tr>
+                </thead>
+                <tbody id="adminTableBody">
+                    </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+
+        // --- Authentication Logic ---
+        function login() {
+            const user = document.getElementById('username').value.toLowerCase();
+            const pass = document.getElementById('password').value;
+            const error = document.getElementById('loginError');
+
+            // Admin Check
+            if (user === 'admin' && pass === '1234') {
+                showView('admin');
+                return;
+            }
+
+            // Student Check (Range Validation)
+            const isRange1 = (user >= '246m1a4201' && user <= '246m1a4255');
+            const isRange2 = (user >= '256m5a4201' && user <= '256m5a4209');
+
+            if ((isRange1 || isRange2) && pass === user) {
+                currentUser = user;
+                showView('student');
+                loadStudentData();
+            } else {
+                error.style.display = 'block';
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        function showView(view) {
+            document.getElementById('loginSection').classList.add('hidden');
+            document.getElementById('navbar').classList.remove('hidden');
+            
+            if (view === 'admin') {
+                document.getElementById('adminSection').classList.remove('hidden');
+                document.getElementById('userInfo').innerText = "Admin Panel";
+                loadAdminData();
+            } else {
+                document.getElementById('studentSection').classList.remove('hidden');
+                document.getElementById('userInfo').innerText = `Student: ${currentUser.toUpperCase()}`;
+                document.getElementById('profileName').innerText = `Roll Number: ${currentUser.toUpperCase()}`;
+            }
+        }
+
+        // --- Image Handling ---
+        function previewImage(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    document.getElementById('displayPic').src = e.target.result;
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        // --- Data Handling (LocalStorage) ---
+        function saveProfile() {
+            const profileData = {
+                skills: document.getElementById('skillsInput').value,
+                certs: document.getElementById('certsInput').value,
+                photo: document.getElementById('displayPic').src
+            };
+            localStorage.setItem(`student_${currentUser}`, JSON.stringify(profileData));
+            alert("Portfolio updated successfully!");
+        }
+
+        function loadStudentData() {
+            const data = JSON.parse(localStorage.getItem(`student_${currentUser}`));
+            if (data) {
+                document.getElementById('skillsInput').value = data.skills || "";
+                document.getElementById('certsInput').value = data.certs || "";
+                document.getElementById('displayPic').src = data.photo || "";
+            }
+        }
+
+        function loadAdminData() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = "";
+
+            // Helper to generate range
+            const getRange = (prefix, start, end) => {
+                let r = [];
+                for(let i=start; i<=end; i++) r.push(prefix + i.toString().padStart(2, '0'));
+                return r;
+            }
+
+            const allRolls = [...getRange('246m1a42', 1, 55), ...getRange('256m5a42', 1, 9)];
+
+            allRolls.forEach(roll => {
+                const data = JSON.parse(localStorage.getItem(`student_${roll}`));
+                const row = `
+                    <tr>
+                        <td>${roll.toUpperCase()}</td>
+                        <td>${data ? data.skills : '<i style="color:#ccc">No data</i>'}</td>
+                        <td>${data ? data.certs : '<i style="color:#ccc">No data</i>'}</td>
+                        <td>${data && data.photo ? `<img src="${data.photo}" width="40" height="40" style="border-radius:50%">` : 'No Photo'}</td>
+                    </tr>
+                `;
+                tbody.innerHTML += row;
+            });
+        }
+    </script>
+</body>
+</html>
